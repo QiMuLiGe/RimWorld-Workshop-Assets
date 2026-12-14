@@ -1,0 +1,51 @@
+{
+  "protected_crop_checks": {
+    "original_version_plaque": "pixel-identical",
+    "original_author": "pixel-identical",
+    "original_character_and_left_background": "pixel-identical",
+    "original_spine": "pixel-identical"
+  },
+  "master_sha256": "afe00002c994b59ceaa30ca5fff59932c5a1932fba03062cf51b4705da97850c",
+  "canvas": [
+    1672,
+    941
+  ],
+  "color_mode": "RGB",
+  "modifiable_regions": {
+    "title_zh": [
+      41,
+      170,
+      606,
+      274
+    ],
+    "subtitle": [
+      112,
+      313,
+      542,
+      369
+    ],
+    "title_en": [
+      843,
+      57,
+      1183,
+      107
+    ],
+    "image": [
+      701,
+      231,
+      1619,
+      769
+    ]
+  },
+  "fixed_pixels": 979811,
+  "changed_pixels_outside_editable_regions": 0,
+  "changed_pixels_total": 548907,
+  "source_image_size": [
+    1280,
+    720
+  ],
+  "composited_image_size": [
+    912,
+    513
+  ]
+}
