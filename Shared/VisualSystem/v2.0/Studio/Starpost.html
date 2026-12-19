@@ -1,0 +1,463 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>星邮译局 · 工坊排版台</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#0b2830;color:#fff8e7;font:16px/1.6 "Microsoft YaHei",sans-serif}main{max-width:1350px;margin:auto;padding:4vh 4vw}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #386065;padding-bottom:18px}strong{font-size:24px}small{color:#ace1d2}section{display:grid;grid-template-columns:300px 1fr;align-items:start;gap:36px;margin-top:32px}aside{padding:24px;background:#123940;border:1px solid #33585c;border-radius:12px}label{display:block;color:#b5e7dc;font-size:14px}input,select,button{display:block;width:100%;font:inherit;background:#fffaed;color:#10383c;border:none;padding:11px;border-radius:6px;margin:6px 0 18px}button{cursor:pointer;font-weight:700;margin:0}#save{background:#fcd484;color:#21383c;margin:20px 0 8px}#reset{background:none;color:#c6eae3;font-weight:400}button:hover{filter:brightness(1.12)}p{font-size:13px;color:#c6ded9;margin-bottom:0}article{min-width:0;text-align:center}#preview{display:grid;place-items:center;min-height:380px;padding:22px 0;background:radial-gradient(#335056 1px,transparent 1.3px) 0 0/15px 15px;border-radius:10px}canvas{display:block;max-width:100%;max-height:70vh;height:auto;width:auto}#size{letter-spacing:2px;margin-top:16px;color:#a0d9cd;font-size:14px}@media(max-width:780px){section{grid-template-columns:1fr}article{grid-row:1}#preview{min-height:0}small{font-size:12px}strong{font-size:17px}}</style>
+<main><header><strong>星邮译局　/　工坊排版台</strong><small>风与黄昏 × ChatGPT</small></header>
+<style>
+[hidden]{display:none!important}
+main{padding:22px 3vw}section{grid-template-columns:326px minmax(0,1fr);gap:30px;margin-top:22px}
+aside{padding:19px 22px}label{font-size:13px}select,input{padding:8px 10px;margin:4px 0 11px;font-size:15px}button{padding:10px;font-size:15px}
+#save{margin:12px 0 6px}#reset{font-size:13px;margin:0;padding:7px}
+#upload{border:1px dashed #78c5b4;color:#cafbea;background:#0d3037;border-radius:7px;padding:10px;margin-bottom:10px;text-align:center}
+#upload button{padding:0;background:none;color:inherit}#upload small{display:block;font-size:12px;color:#86bdb6;overflow-wrap:anywhere;margin-top:3px}
+#remove{font-size:12px;margin-top:4px;color:#ffda94!important}
+#preview{position:relative;display:flex;align-items:center;justify-content:center;min-height:335px;overflow:hidden}
+#preview canvas{max-width:100%;max-height:73vh;object-fit:contain}
+#preview.empty canvas{background:repeating-conic-gradient(#23464c 0 25%,#1a3d43 25% 50%) 0 0/44px 44px}
+#preview.dragover,#upload.dragover{outline:3px dashed #ffca62}
+#empty{position:absolute;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:89%;top:44%;padding:14px;border:0;color:#fff9e6;background:none;font-size:clamp(18px,2.1vw,29px)}
+#empty span{display:block;color:#a6e5d7;letter-spacing:1px;font-size:14px;font-weight:400}
+#layer{font-size:14px;color:#bde7db;background:#214c50}
+#size{letter-spacing:.5px;margin:7px 0 0}
+#info{color:#b1d6cd;margin:6px 0;font-size:14px}
+#notice{color:#ffcd84;min-height:1.4em;font-size:14px;margin:3px 0}
+article{position:sticky;top:0}#smallRow{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:15px}input[type=range]{accent-color:#ffcd74;padding:0;height:34px}
+#mode{margin-bottom:0}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fb845c}
+@media(max-width:780px){section{grid-template-columns:minmax(0,1fr);gap:12px}article{position:static}#preview{min-height:0;padding:6px 0}#preview canvas{max-height:44vh}#info{font-size:12px}main{padding:14px}#empty span{font-size:12px}}
+#preview.master #empty{left:65.4%;top:49.4%;font-size:clamp(15px,2vw,28px);max-width:60%}
+#preview.master{min-height:0}
+#preview.master canvas{width:100%;max-height:none}
+#titleFields input::placeholder{color:#667c7b}#titleFields label,#one{min-width:0}
+#adjust{display:flex;align-items:center;gap:10px;font-size:13px;color:#b5e7dc}#adjust input{margin:5px 0}
+@media(max-width:780px){#preview.master #empty span{display:none}#preview.master #empty{padding:0}}
+</style>
+<section><aside><label>选择版面<select id="pick"></select></label>
+<div id="coverBox">
+<div id="upload"><input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp" hidden>
+<button id="open">＋　选择原 MOD 封面</button><small id="filename">拖入文件或按 Ctrl + V 粘贴图片</small><button id="remove" hidden>移除原图</button></div>
+<label>封面布局<select id="style"><option value="master">横版母版 · 左文右图</option><option value="square">方形封面 · 完整显示原图</option><option value="band">横条外接 · 保持原图全宽</option><option value="badge">透明角标 · 保持原图比例</option></select></label>
+<div id="titleFields">
+<label>中文名（可用 | 指定换行）<input id="zh" placeholder="留空显示「汉化补丁」" maxlength="30"></label>
+<label>原 MOD 名称<input id="en" placeholder="RIMWORLD WORKSHOP" maxlength="100"></label>
+<label>游戏版本<input id="version" value="1.7" placeholder="留空隐藏" maxlength="15"></label>
+<div id="adjust" hidden><label for="align" style="white-space:nowrap">图像位置</label><input id="align" type="range" min="0" max="100" value="50"></div>
+</div>
+<div id="smallRow" hidden><label>角标位置<select id="corner"><option value="tr">右上角</option><option value="tl">左上角</option><option value="br">右下角</option><option value="bl">左下角</option></select></label><label>角标大小 <span id="percent">34%</span><input type="range" id="scale" min="20" max="55" value="34"></label></div>
+</div>
+<label id="one"><span id="mainLabel">主标题</span><input id="main" maxlength="60"></label><label id="two">副标题<input id="sub" maxlength="90"></label><label>导出规格<select id="mode"><option>原尺寸 PNG</option><option>轻量 PNG</option></select></label>
+<button id="save">导出 PNG</button><button id="layer">单独导出透明模板</button><button id="reset">恢复当前版面默认设置</button>
+<p>图片仅在本机处理。切换版面会保留修改，关闭页面前请导出。</p><button id="standalone" style="margin-top:9px;background:#23575c;color:#fff5db">保存单文件版排版工具</button></aside>
+<article><div id="preview"><button id="empty">＋　放入原 MOD 封面<span>点击选图、拖入文件或直接粘贴</span></button></div>
+<div id="size"></div><p id="info"></p><p id="notice" role="status"></p></article></section></main>
+
+<script>const originalArt={}</script>
+<script src="data/a.js"></script>
+<script src="data/b.js"></script>
+<script src="data/c.js"></script>
+<script src="data/hero.js"></script>
+<script src="data/sign.js"></script>
+<script>
+const files=originalArt,art={},credit='风与黄昏 × ChatGPT'
+const items=[
+['00_封面','汉化补丁','CHINESE LOCALIZATION','hero'],
+['01_题图','汉化补丁','CHINESE LOCALIZATION','c2'],
+['02_模组介绍','模组介绍','MOD OVERVIEW','a0'],
+['03_补丁信息','补丁信息','PATCH DETAILS','a1'],
+['04_汉化范围','汉化范围','TRANSLATION SCOPE','a2'],
+['05_加载顺序','加载顺序','LOAD ORDER','a3'],
+['06_兼容性说明','兼容性说明','COMPATIBILITY','b0'],
+['07_AI辅助翻译','AI 辅助翻译','AI-ASSISTED TRANSLATION','b1'],
+['08_问题反馈','问题反馈','FEEDBACK','b2'],
+['09_原作者及版权声明','原作者及版权声明','CREDITS & COPYRIGHT','b3'],
+['10_更新日志','更新日志','CHANGELOG','c0'],
+['11_文本校对','文本校对','PROOFREADING','c1'],
+['12_安装说明','安装说明','INSTALLATION','c3'],
+['13_署名页',credit,'感谢你的订阅与支持','sign']]
+const paper='#fff5db',ink='#103b40',red='#cc4231',teal='#19746f',gold='#ecaa43',mint='#99e4ca',sans='"Noto Sans SC","Microsoft YaHei",sans-serif',serif='"Source Han Serif SC Heavy","Noto Serif SC Black","Noto Serif SC","Microsoft YaHei",serif',din='"DIN Next LT Pro",Arial,'+sans
+let g,seed
+function rnd(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+function ctx(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;g=c.getContext('2d');g.imageSmoothingQuality='high';g.lineJoin='round';g.lineCap='round';return c}
+function group(f){g.save();f();g.restore()}
+function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+function grad(x,y,X,Y,...colors){let a=g.createLinearGradient(x,y,X,Y);colors.forEach((c,i)=>a.addColorStop(i/(colors.length-1),c));return a}
+function p(d,c,stroke,l=2){let a=typeof d=='string'?new Path2D(d):d;if(c){g.fillStyle=c;g.fill(a)}if(stroke){g.strokeStyle=stroke;g.lineWidth=l;g.stroke(a)}}
+function circle(x,y,r,c,s,w){let a=new Path2D();a.arc(x,y,r,0,Math.PI*2);p(a,c,s,w)}
+function line(x,y,X,Y,c,w=2){p('M'+x+' '+y+'L'+X+' '+Y,null,c,w)}
+function star(x,y,r,c=gold){group(()=>{g.translate(x,y);g.scale(r,r);p('M0 -1 Q.12 -.13 .8 0 Q.12 .13 0 1 Q-.12 .13 -.8 0 Q-.12 -.13 0 -1',c)})}
+function txt(t,x,y,size,col,max=2000,font=sans,space=0,weight=800,depth=false){
+if(!t)return 0;g.font=weight+' '+size+'px '+font;g.letterSpacing=space+'px';g.textAlign='center';g.textBaseline='alphabetic'
+let m=g.measureText(t),k=Math.min(1,max/(m.width+1)),b=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2
+group(()=>{g.translate(x+space*k/2,y);g.scale(k,k);if(depth){g.fillStyle='#dbac65';g.fillText(t,2,b+size*.041);g.fillStyle='#fff4cf';g.fillText(t,1,b+size*.024)}
+g.fillStyle=col;g.fillText(t,0,b)})
+return m.width*k}
+function sticker(tag,x,y,w,h){
+let z=art[tag]||art[tag[0]],sw=z.width,sh=z.height,X=0,Y=0
+if(!art[tag]){let n=+tag[1],mx=tag=='b1'?608:tag=='b0'?606:627,my=tag[0]=='c'?615:627
+X=n%2?mx:0;Y=n>1?my:0;sw=X?sw-X:mx;sh=Y?sh-Y:my}
+let k=Math.min(w/sw,h/sh)
+group(()=>{g.shadowColor='#072f3945';g.shadowOffsetY=7;g.shadowBlur=9;g.drawImage(z,X,Y,sw,sh,x+(w-sw*k)/2,y+(h-sh*k)/2,sw*k,sh*k)})}
+function planesym(x,y,r,c){group(()=>{g.translate(x,y);g.scale(r/50,r/50);p('M-50 -10L51 -36L6 39L-9 14L28 -19L-17 7Z M-15 14L-5 27L-18 36Z',c)})}
+function stamp(x,y,r,color){
+group(()=>{g.translate(x,y);g.rotate(-.24);g.scale(r/80,r/80)
+for(let i=-1;i<=1;i++)p('M-192 '+(i*14)+'q28 -16 59 0t62 0',null,color,4)
+circle(0,0,78,null,color,4);circle(0,0,70,null,color,1.7);planesym(0,-1,44,color)
+star(36,17,10,color);star(-31,-31,8,color);star(-12,47,6,color);line(-42,33,-24,33,color,3);line(-52,23,-30,23,color,3)})}
+function logo(x,y,k,c){
+group(()=>{g.translate(x,y);g.scale(k,k)
+p('M-26 -16H26V16H-26Z M-26 -16L0 4L26 -16 M-37 -7H-63 M-37 4H-52',null,c,4)
+star(0,5,12,c);txt('星邮译局',115,0,33,c,154,sans,5,850)})}
+function sky(w,h,night=false){
+group(()=>{g.beginPath();g.rect(0,0,w,h);g.clip()
+rect(0,0,w,h,grad(0,0,w*.23,h,'#06293a','#105060','#1c8583',night?'#e3ae72':'#b5ebce'))
+for(let i=0;i<w*.135;i++){let x=rnd()*w,y=rnd()*h*.8;circle(x,y,rnd()*2.5+.4,'#fff8d495');if(i%11==0)star(x,y,6+10*rnd(),i%2?paper:'#ffc55c')}
+group(()=>{g.translate(w*.46,h*.43);g.rotate(-.24);for(let i=0;i<3;i++){g.beginPath();g.ellipse(0,0,w*(.48+i*.033),h*(.24+i*.045),0,0,Math.PI*2);g.strokeStyle=i==1?'#fdd7949c':'#b0f3db60';g.lineWidth=i==1?2.7:1.5;g.setLineDash(i==1?[8,10]:[]);g.stroke()}})
+circle(w*.46,h*.52,h*.391,'#ffe19b29','#fffaca80',2)
+circle(w*.46,h*.52,h*.366,grad(0,h*.14,0,h*.92,'#ffe5a5','#f4a465','#ef6555'))
+for(let i=0;i<6;i++)rect(w*.46-h*.365,h*(.51+i*.038),h*.73,2+i*1.4,'#ffecd468')
+for(let i=0;i<12;i++){
+let x=rnd()*w,y=h*(.49+rnd()*.37);let sc=h*(.02+.044*rnd())
+group(()=>{g.translate(x,y);g.scale(sc,sc);p('M-5 0 Q-4.6 -.25 -3 -.28 Q-2.65 -1.3 -1.57 -.8 C-1 -2.75 1.2 -2.4 1.6 -1 Q2.7 -1.1 3 -.4 Q4.7 -.33 5.5 0Z',i%2?'#ffedbc9a':'#9ee1cbab')})}
+for(let n=0;n<3;n++){
+let a=new Path2D();a.moveTo(0,h);for(let i=0;i<=35;i++){let x=i/35;a.lineTo(x*w,h*(.68+.092*n+Math.sin(x*12+n*2)*.06+rnd()*.089))}a.lineTo(w,h);p(a,['#3c8c88','#236569','#103e49'][n])}
+for(let i=0;i<w*.11;i++){let x=rnd()*w,y=h*(.89+rnd()*.13);pine(x,y,h*(.03+rnd()*.17),'#0a3542')}
+})}
+function pine(x,y,h,c){group(()=>{g.translate(x,y);g.scale(h,h);p('M0 -1L.14 -.59L.065 -.63L.2 -.32L.107 -.36L.26 -.07L.028 -.1L.03 .1H-.03L-.03 -.1L-.26 -.07L-.11 -.36L-.2 -.32L-.065 -.63L-.14 -.59Z',c)})}
+function ridge(w,h,foot){
+group(()=>{g.translate(w,h);g.scale(foot?.87:h/460,foot?.87:h/460)
+p('M-1100 0L-860 -29L-770 -26L-645 -52L-545 -42L-362 -78L-298 -60L-166 -135L-118 -106L-54 -147L0 -133V0Z','#dae5cc')
+p('M-730 0L-425 -40L-356 -28L-189 -91L-118 -77L0 -107V0Z','#a6cfc0')
+p('M-487 0L-300 -42L-129 -50L0 -97V0Z','#6aaca1')
+for(let i=0;i<34;i++){let x=rnd()*252;pine(-x-5,-70+x*.2,18+rnd()*48,'#6aaca1')}
+rect(-202,-91,65,42,'#427f79');p('M-215 -89L-170 -119L-125 -89Z','#427f79')
+rect(-160,-120,9,26,'#427f79');rect(-186,-83,11,12,'#ffdd90');rect(-168,-83,11,12,'#ffdd90')
+p('M-155 -124C-157 -138 -127 -125 -130 -144C-133 -160 -99 -154 -91 -162Q-95 -152 -120 -148C-116 -122 -148 -136 -155 -124','#adcebb')
+for(let i=0;i<24;i++){let x=rnd()*330;pine(-x,-34+x*.11,(1-x/430)*(50+rnd()*84),'#327972')}
+p('M-584 0L-235 -24L-133 -39L0 -57V0Z','#327972')})}
+function strip(y,w,h){
+rect(0,y,w,h,'#fff4d9');for(let i=-2;i<w/54+1;i++){let x=i*54;p('M'+x+' '+y+'h31l-'+(h*.73)+' '+h+'h-31Z',i%2?'#db4c37':'#198279')}}
+function border(w,h,cover=false){
+for(let y of [0,h-15])strip(y,w,15)
+if(cover)return
+group(()=>{g.globalCompositeOperation='destination-out'
+for(let x of [0,w])for(let y=23;y<h;y+=46)circle(x,y,10,'black')})
+}
+function texture(w,h){let tile=document.createElement('canvas');tile.width=tile.height=220;let z=tile.getContext('2d'),a=z.createImageData(220,220);for(let i=0;i<a.data.length;i+=4){let t=rnd();a.data[i]=a.data[i+1]=a.data[i+2]=t>.5?255:0;a.data[i+3]=Math.abs(t-.5)*16}z.putImageData(a,0,0);rect(0,0,w,h,g.createPattern(tile,'repeat'))}
+function heading(t,s,x,y,max,size,subSize){
+let a=txt(t,x,y,size,ink,max,serif,6,900,true)
+if(s){let b=txt(s,x,y+size*.83,subSize,teal,max-150,din,5,750)
+for(let j of [-1,1]){let h=x+j*(b/2+35);star(h,y+size*.83,12,red);line(h+j*19,y+size*.83,h+j*68,y+size*.83,'#c18a45',2.3)}}
+}
+function banner([file,t,s,tag]){
+let top=tag=='c2',end=tag=='sign',w=1656,h=top||end?598:460
+let c=ctx(w,h);seed=tag.charCodeAt(0)*333+tag.charCodeAt(1)
+rect(0,0,w,h,grad(0,0,w*.1,h,'#f9e5bd','#fff8e2','#fff3d6'));ridge(w,h,end)
+let edge=end?748:top?631:512
+group(()=>{let shape=new Path2D('M0 0H'+(edge-86)+'q165 '+h/2+' 0 '+h+'H0Z')
+g.strokeStyle=gold;g.lineWidth=25;g.stroke(shape);g.strokeStyle='#fff2c2';g.lineWidth=18;g.stroke(shape);g.clip(shape);sky(edge,h);for(let [x,y,size] of [[.115,.29,18],[.80,.19,14],[.075,.39,7],[.893,.69,13]])star(x*edge,y*h,size,'#ffdb85')})
+texture(w,h);border(w,h) 
+let cx=end?1185:top?1080:1043
+if(end){
+stamp(1550,119,62,'#c6684566')
+logo(cx-69,110,1,teal)
+let a=txt(t,cx,242,83,ink,805,serif,1,900,true)
+star(cx,321,21,red);for(let d of [-1,1]){line(cx+d*35,321,cx+d*289,321,'#bc9351',2.5);star(cx+d*300,321,8,gold)}
+txt(s,cx,397,54,red,735,sans,6)
+txt('愿每一份文字，都能让边缘世界更加精彩。',cx-21,477,29,ink,674,serif,2,700)
+sticker(tag,12,34,768,h-68)
+}else{
+stamp(1553,top?104:86,top?72:57,t.length>5?'#b95b3d52':'#b95b3d9c')
+if(top){logo(cx-72,115,1.18,teal);heading(t,s,cx,264,936,150,38);txt(credit,cx,488,38,ink,625,serif,1,900);sticker(tag,38,28,594,h-56)}
+else{
+logo(cx-58,85,.83,teal)
+heading(t,s,cx,216,956,122,34)
+txt(credit,cx,389,28,'#4c7872',480,serif,1,750)
+sticker(tag,53,24,450,h-48)}
+}
+
+return c}
+const labels={zh:'',en:'',version:'1.7'}
+function titleLines(t){
+if(t.includes('|')){let parts=t.split('|').map(s=>s.trim()).filter(Boolean);if(parts.length>1)return [parts[0],parts.slice(1).join('')]}
+let arr=Array.from(t)
+if(arr.length<=6&&t.length<10)return [t]
+let space=arr.findIndex((c,i)=>i>=arr.length*.35&&i<=arr.length*.65&&/[ ·：:—-]/.test(c))
+let n=space===-1?Math.ceil(arr.length/2):space+1
+if(space===-1&&typeof Intl.Segmenter==='function'){
+let boundaries=Array.from(new Intl.Segmenter('zh',{granularity:'word'}).segment(t),s=>Array.from(t.slice(0,s.index)).length)
+let near=boundaries.filter(i=>i>=arr.length*.34&&i<=arr.length*.66).sort((a,b)=>Math.abs(a-n)-Math.abs(b-n))
+if(near.length)n=near[0]}
+return [arr.slice(0,n).join('').trim(),arr.slice(n).join('').trim()]}
+function landscape(item,img,opt,overlay=false){
+let lang=item[1]||'汉化补丁', {zh,en,version}=opt.labels||labels
+let w=1920,h=1080,c=ctx(w,h);seed=52867
+let win={x:632,y:183,w:1248,h:702}
+rect(0,0,w,h,grad(0,0,160,1080,'#ffefd1','#fff8e6','#f8ebc9'))
+group(()=>{g.translate(0,382);sky(595,698,true);star(58,169,22,paper);star(518,119,17,gold)})
+rect(0,0,595,435,grad(0,0,0,440,'#ffedc6','#fff8df'))
+line(0,433,595,433,'#e0a34f',7)
+rect(582,0,11,1080,'#164546')
+rect(593,0,5,1080,'#e5a34b')
+rect(599,0,2,1080,'#fffbda')
+group(()=>{g.translate(1920,1080);g.scale(1.27,1.04);g.translate(-1920,-1080);ridge(1920,1080,true)})
+texture(w,h)
+logo(219,84,1.14,teal)
+for(let d of [-1,1]){
+star(291+d*182,84,13,red)
+line(291+d*202,84,291+d*252,84,'#c78946',3)}
+let name=zh.trim(),lines=titleLines(name||lang)
+if(lines.length===2){txt(lines[0],291,177,83,ink,526,serif,3,900,true);txt(lines[1],291,274,83,ink,526,serif,3,900,true)}
+else txt(lines[0],291,223,132,ink,524,serif,3,900,true)
+p('M0 347H533L573 399L533 452H0Z','#803727')
+p('M0 337H533L573 389L533 441H0Z',red)
+p('M0 348H527L559 389L527 430H0',null,'#ffc488',2.5)
+let bannerText=name?lang:'CHINESE LOCALIZATION'
+txt(bannerText,275,387,name?63:42,paper,482,name?serif:din,name?3:2,900)
+sticker('hero',15,470,552,565)
+let ename=en.trim()||'RIMWORLD  WORKSHOP'
+let max=version.trim()?940:1190
+let size=ename.length>34?55:71
+g.font='800 '+size+'px '+din;g.letterSpacing='1px'
+let measure=Math.min(g.measureText(ename).width,max)
+txt(ename,644+measure/2,97,size,ink,max,din,1,800)
+if(version.trim()){
+p('M1633 49H1887V143H1633L1601 96Z',ink)
+star(1643,96,13,'#ffc971')
+txt(version,1766,96,57,paper,186,din,2,800)
+}
+rect(617,168,1278,732,ink)
+rect(625,176,1262,716,'#ebb756')
+rect(629,180,1254,708,'#fff8df')
+g.clearRect(win.x,win.y,win.w,win.h)
+if(img&&!overlay){
+group(()=>{g.beginPath();g.rect(win.x,win.y,win.w,win.h);g.clip()
+rect(win.x,win.y,win.w,win.h,'#102832')
+let k=Math.min(win.w/img.naturalWidth,win.h/img.naturalHeight)
+let a=img.naturalWidth*k,b=img.naturalHeight*k
+let offset=(opt.align??50)/100
+let buf=document.createElement('canvas')
+buf.width=win.w;buf.height=win.h
+let bc=buf.getContext('2d')
+bc.imageSmoothingQuality='high'
+bc.drawImage(img,(win.w-a)*offset,(win.h-b)*offset,a,b)
+g.drawImage(buf,win.x,win.y)})}
+planesym(689,979,48,red)
+line(752,947,752,1012,'#b89462',3)
+txt(credit,1044,978,48,ink,519,serif,1,900)
+stamp(1510,973,63,'#c35a4299')
+border(w,h,true)
+return c}
+function overviewMaster(i){
+let c=landscape(i,null,{labels:{zh:'模组中文名',en:'MOD NAME',version:'1.7'}})
+rect(632,183,1248,702,'#10323c')
+for(let a=0;a<32;a++)for(let b=0;b<18;b++)if((a+b)%2===1)rect(632+a*39,183+b*39,39,39,'#153b45')
+for(let d of [-1,1])for(let j of [-1,1]){
+let x=1256+d*451,y=534+j*201
+line(x,y,x-56*d,y,mint,7);line(x,y,x,y-56*j,mint,7)}
+txt('原 MOD 封面',1256,490,99,paper,960,serif,5)
+txt('等比嵌入  /  透明窗口',1256,630,39,mint,880,sans,5,500)
+return c}
+
+let source=null,basename='',serial=0
+const coverSettings={type:'master',corner:'tr',scale:34,align:50}
+function getFrame(r,type){
+const w=1200,hh=Math.round(w/r)
+if(type==='badge')return {w,h:hh,x:0,y:0,iw:w,ih:hh,foot:0,head:0}
+if(type==='band')return {w,h:hh+212,x:0,y:0,iw:w,ih:hh,foot:212,head:0}
+let h=1200,ih=Math.min(1000,hh),iw=Math.min(w,Math.round(ih*r)),spare=h-ih
+let head=spare>=375?Math.min(148,Math.round(spare*.29)):0
+let foot=Math.min(head?386:374,spare-head)
+let x=Math.round((w-iw)/2),y=head+Math.floor((spare-head-foot)/2)
+return {w,h,x,y,iw,ih,foot,head}}
+function coverBand(y,h,t,s,hasHeader){
+group(()=>{
+g.translate(0,y)
+g.beginPath();g.rect(0,0,1200,h);g.clip()
+let big=h>=266,cut=big?h*1.13:258
+rect(0,0,1200,h,grad(0,0,0,h,'#fff9e8','#ffeabf'))
+let frame=new Path2D('M-14 -10H'+(cut-36)+'l70 0 q75 '+(h*.42)+' -16 '+(h+26)+'H-14Z')
+g.strokeStyle='#d0994c';g.lineWidth=15;g.stroke(frame);g.strokeStyle=paper;g.lineWidth=9;g.stroke(frame)
+group(()=>{g.clip(frame);sky(cut+100,h);star(47,h*.22,15,paper);star(cut+12,h*.52,12,gold)})
+texture(1200,h)
+let mx=(cut+1200+43)/2,mw=1200-cut-112
+if(big){
+group(()=>{g.translate(1200,h);g.scale(.45,.4);g.translate(-1200,-460);ridge(1200,460,false)})
+stamp(1123,58,42,'#c568435a')
+let k=h/370
+if(!hasHeader){logo(mx-53,46*k,.75,teal)}
+let ty=hasHeader?.39:.427
+txt(t,mx,h*ty,140*k,ink,mw-27,serif,6,900,true)
+let tw=txt(s,mx,h*(hasHeader?.716:.727),38*k,teal,mw-170,din,4,800)
+for(let d of [-1,1]){let xx=mx+d*(tw/2+27);star(xx,h*(hasHeader?.716:.727),12,red);line(xx+d*16,h*(hasHeader?.716:.727),xx+d*57,h*(hasHeader?.716:.727),'#c68444',2)}
+if(!hasHeader)txt(credit,mx,h*.865,26,ink,mw-160,serif,1,900)
+}else{
+let cx=589
+txt(t,cx,h*.355,99,ink,494,serif,5,900,true)
+txt(s,cx,h*.747,26,teal,470,din,3,750)
+line(866,h*.19,866,h*.77,'#c79b59',2)
+star(866,h*.48,12,red)
+logo(979,h*.31,.83,teal)
+txt(credit,1030,h*.657,27,ink,295,serif,.5,850)
+}
+rect(0,0,1200,5,'#e4ad56')
+strip(h-14,1200,14)
+let d=h-24
+sticker('hero',(cut+42-d)/2,6,d,d)
+})}
+function badge(t){
+group(()=>{
+let shape='M149 54 H685 L724 92 V251 L688 285 H150 Z'
+g.shadowColor='#0007';g.shadowBlur=11;g.shadowOffsetY=6
+p(shape,ink,paper,10)
+g.shadowColor='transparent'
+p('M258 69H679L708 98V244L681 270H235',null,'#e2b061',3)
+star(665,131,20,'#ffcf77');star(644,102,8,paper)
+txt(t,466,144,87,paper,340,serif,4,900)
+line(304,204,646,204,'#75b3a4',2)
+txt(credit,472,238,29,'#f7da95',351,serif,1,900)
+sticker('hero',9,7,305,305)
+})}
+function makeCover(item,img,options,overlay=false){
+if(options.type==='master')return landscape(item,img,options,overlay)
+let {type,corner,scale}=options
+let r=img?img.naturalWidth/img.naturalHeight:options.ratio||16/9
+let {w,h,x,y,iw,ih,foot,head}=getFrame(r,type)
+let c=ctx(w,h);seed=921
+if(type!=='badge'){
+if(x||y>head){sky(w,h-foot,true)}
+if(head){
+rect(0,0,w,head,grad(0,0,1200,head,'#0d3641','#145958','#0d3641'))
+strip(0,w,15)
+let mid=(head+15)/2,k=Math.min(1,head/134)
+logo(120,mid,1.35*k,paper)
+txt(credit,932,mid,40*k,paper,452,serif,1,900)
+for(let side of [-1,1]){
+line(560+side*25,mid,560+side*106,mid,'#f7ca77',2)
+star(560+side*118,mid,6,gold)}
+star(560,mid,18,'#ffda87')
+rect(0,head-5,w,5,'#f0bd70')
+}
+coverBand(h-foot,foot,item[1],item[2],head>0)
+}
+g.clearRect(x,y,iw,ih)
+if(!overlay&&img){
+rect(x,y,iw,ih,'#142731')
+g.drawImage(img,x,y,iw,ih)}
+if(type==='badge'){
+let k=Math.min(w*scale/100/742,h*.44/320),pad=Math.min(18,h*.03)
+group(()=>{g.translate(corner.includes('r')?w-742*k-pad:pad,corner.includes('b')?h-320*k-pad:pad);g.scale(k,k);badge(item[1])})}
+return c}
+function cover(i){return makeCover(i,source,coverSettings)}
+function layerPNG(){return makeCover(edits[0],source,coverSettings,true)}
+function cutout(t){let c=ctx(742,324);badge(t);return c}
+function mockup(i){
+let c=makeCover(i,null,{type:'square'}),{x,y,iw,ih}=getFrame(16/9,'square')
+rect(x,y,iw,ih,'#173941')
+for(let a=0;a<16;a++)for(let b=0;b<9;b++)if((a+b)%2===1)rect(a*75,y+b*75,75,75,'#1c4249')
+let m=y+ih/2
+p('M540 '+(m-90)+'h120v85h-120Z m3 80l34 -36 21 20 27 -32 32 38',null,mint,6)
+circle(573,m-66,9,mint)
+txt('原 MOD 封面',600,m+73,65,paper,960,sans,4)
+txt('导入原图后自动适配',600,m+160,38,mint,920,sans,5,500)
+return c}
+function render(i){return i[3]=='hero'?cover(i):banner(i)}
+function lite(c){let w=c.width===1920?960:c.width===1200?640:828,h=Math.round(c.height*w/c.width),z=ctx(w,h);g.drawImage(c,0,0,w,h);return z}
+
+
+function sheet(){
+const all=items.map((it,i)=>i?render(it):overviewMaster(it)),w=2160,h=3060,c=ctx(w,h);seed=14
+rect(0,0,w,h,grad(0,0,w*.39,h,'#07323b','#0b222e','#0c3b41'))
+for(let i=0;i<260;i++)circle(rnd()*w,rnd()*h,rnd()*2.2,'#b8eee049')
+planesym(116,108,52,'#ffc968');txt('星邮译局',385,102,86,paper,418,serif,9)
+txt('汉化 MOD 视觉套件',868,112,41,mint,513,sans,4)
+txt(credit,1775,110,51,paper,625,serif,1)
+line(70,197,2090,197,'#53998c',2)
+function place(i,x,y,k){g.drawImage(all[i],x,y,k,all[i].height*k/all[i].width)}
+place(0,70,249,1148);place(1,1260,249,830);place(13,1260,595,830)
+for(let i=0;i<10;i++)place(i+2,70+i%2*1028,947+Math.floor(i/2)*325,992)
+place(12,70,2572,992)
+stamp(1942,2696,88,'#74d5b8')
+txt('工坊详情页',1287,2670,54,paper,545,serif,8)
+txt('1 张封面  /  1 张题图  /  11 张分区横幅  /  1 张署名页',1418,2770,29,mint,620,sans,1)
+line(70,2910,2090,2910,'#53998c',2);txt('STEAM WORKSHOP     /     CHINESE LOCALIZATION',623,2984,34,paper,1105,din,6);logo(1918,2980,.88,mint)
+return c}
+const el=id=>document.getElementById(id),pick=el('pick'),main=el('main'),sub=el('sub'),edits=items.map(x=>x.slice())
+function draw(){
+let isCover=pick.value==='0',a=edits[+pick.value]
+a[1]=main.value;a[2]=sub.value
+coverSettings.type=el('style').value;coverSettings.corner=el('corner').value;coverSettings.scale=+el('scale').value
+let corner=coverSettings.type==='badge',empty=isCover&&!source
+let master=isCover&&coverSettings.type==='master'
+el('coverBox').hidden=!isCover;el('smallRow').hidden=!corner;el('two').hidden=(corner&&isCover)||master
+el('titleFields').hidden=!master;el('preview').classList.toggle('master',master)
+el('adjust').hidden=!source||Math.abs(source.naturalWidth/source.naturalHeight-16/9)<0.001
+coverSettings.align=+el('align').value
+for(const key of ['zh','en','version'])labels[key]=el(key).value
+el('mainLabel').textContent=isCover?'汉化标识':'主标题'
+el('percent').textContent=coverSettings.scale+'%'
+el('empty').hidden=!empty;el('remove').hidden=!source
+el('preview').classList.toggle('empty',empty)
+el('layer').hidden=!isCover||empty
+el('save').textContent=empty?'导出透明模板 PNG':isCover?'导出合成封面 PNG':'导出 PNG'
+let c=render(a);el('preview').querySelector('canvas')?.remove();el('preview').prepend(c)
+let w=el('mode').selectedIndex?(master?960:isCover?640:828):c.width
+el('size').textContent=(empty?'透明模板　':'')+w+' × '+Math.round(c.height*w/c.width)+' px　/　PNG'
+el('info').textContent=!isCover?'在左侧修改文字，导出当前版面。':empty?'棋盘格为透明区，提示文字不会导出。默认以 16∶9 原图预览。':corner?'角标叠在原图上。可调整位置和大小，避开标题与版本号。':'原图完整显示，汉化标识位于图外。'
+el('notice').textContent=''
+}
+function loadItem(){
+let a=edits[+pick.value];main.value=a[1];sub.value=a[2];main.disabled=a[3]=='sign';draw()
+}
+function clearSource(){serial++;source=null;basename='';el('filename').textContent='拖入文件或按 Ctrl + V 粘贴图片';el('open').textContent='＋　选择原 MOD 封面';draw()}
+async function importArt(f){
+if(!f)return
+let ticket=++serial,url=URL.createObjectURL(f)
+try{
+if(!/^image\/(png|jpeg|webp|avif|bmp|gif|x-png)$/i.test(f.type))throw Error()
+let img=new Image();img.src=url;await img.decode()
+if(ticket!==serial)return
+let r=img.naturalWidth/img.naturalHeight
+if(r<.2||r>10)throw Error()
+source=img;el('align').value=50;basename=(f.name||'原图').replace(/\.[^.]*$/,'').replace(/[\\/:*?"<>|]/g,'_').slice(0,70)
+el('filename').textContent=f.name+' · '+img.naturalWidth+' × '+img.naturalHeight
+el('open').textContent='更换原 MOD 封面'
+pick.value='0';loadItem()
+}catch{if(ticket===serial)el('notice').textContent='无法读取这张图，请试试常规比例的 PNG、JPG 或 WebP 文件。'}
+finally{URL.revokeObjectURL(url)}
+}
+function download(onlyLayer){
+let isCover=pick.value==='0',only=isCover&&(onlyLayer||!source)
+let a=document.createElement('a')
+a.download=isCover?(only?'00_封面_透明模板':((coverSettings.type==='master'&&(labels.zh||labels.en))||basename)+'_'+(edits[0][1]||'汉化补丁'))+'.png':items[+pick.value][0]+'.png'
+let c=only?layerPNG():document.querySelector('canvas')
+a.href=(el('mode').selectedIndex?lite(c):c).toDataURL('image/png');a.click()
+}
+const ready=Promise.all(Object.entries(files).map(async ([k,v])=>{art[k]=new Image();art[k].src=v;await art[k].decode()})).then(async()=>{
+await document.fonts.ready;items.forEach(([n],i)=>pick.add(new Option(n.replace('_','　'),i)))
+pick.onchange=loadItem;main.oninput=sub.oninput=draw
+for(let id of ['style','corner','mode','scale','zh','en','version','align'])el(id).oninput=draw
+el('reset').onclick=()=>{
+edits[+pick.value]=items[+pick.value].slice()
+if(pick.value==='0'){el('style').value='master';el('corner').value='tr';el('scale').value=34;el('align').value=50;el('zh').value=el('en').value='';el('version').value='1.7'}
+loadItem()}
+el('save').onclick=()=>download(false)
+el('layer').onclick=()=>download(true)
+el('empty').onclick=el('open').onclick=()=>el('file').click()
+el('file').onchange=e=>{importArt(e.target.files[0]);e.target.value=''}
+el('remove').onclick=clearSource
+document.addEventListener('paste',e=>{let file=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(file){e.preventDefault();importArt(file)}})
+document.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();el('preview').classList.add('dragover')}})
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)el('preview').classList.remove('dragover')})
+document.addEventListener('drop',e=>{e.preventDefault();el('preview').classList.remove('dragover');importArt(e.dataTransfer.files[0])})
+loadItem()})
+</script><script id="before" type="application/json">"\u003c!doctype html>\u003chtml lang=\"zh-CN\">\u003cmeta charset=\"utf-8\">\u003cmeta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\u003ctitle>星邮译局 · 工坊排版台\u003c/title>\n\u003cstyle>*{box-sizing:border-box}body{margin:0;background:#0b2830;color:#fff8e7;font:16px/1.6 \"Microsoft YaHei\",sans-serif}main{max-width:1350px;margin:auto;padding:4vh 4vw}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #386065;padding-bottom:18px}strong{font-size:24px}small{color:#ace1d2}section{display:grid;grid-template-columns:300px 1fr;align-items:start;gap:36px;margin-top:32px}aside{padding:24px;background:#123940;border:1px solid #33585c;border-radius:12px}label{display:block;color:#b5e7dc;font-size:14px}input,select,button{display:block;width:100%;font:inherit;background:#fffaed;color:#10383c;border:none;padding:11px;border-radius:6px;margin:6px 0 18px}button{cursor:pointer;font-weight:700;margin:0}#save{background:#fcd484;color:#21383c;margin:20px 0 8px}#reset{background:none;color:#c6eae3;font-weight:400}button:hover{filter:brightness(1.12)}p{font-size:13px;color:#c6ded9;margin-bottom:0}article{min-width:0;text-align:center}#preview{display:grid;place-items:center;min-height:380px;padding:22px 0;background:radial-gradient(#335056 1px,transparent 1.3px) 0 0/15px 15px;border-radius:10px}canvas{display:block;max-width:100%;max-height:70vh;height:auto;width:auto}#size{letter-spacing:2px;margin-top:16px;color:#a0d9cd;font-size:14px}@media(max-width:780px){section{grid-template-columns:1fr}article{grid-row:1}#preview{min-height:0}small{font-size:12px}strong{font-size:17px}}\u003c/style>\n\u003cmain>\u003cheader>\u003cstrong>星邮译局　/　工坊排版台\u003c/strong>\u003csmall>风与黄昏 × ChatGPT\u003c/small>\u003c/header>\n\u003cstyle>\n[hidden]{display:none!important}\nmain{padding:22px 3vw}section{grid-template-columns:326px minmax(0,1fr);gap:30px;margin-top:22px}\naside{padding:19px 22px}label{font-size:13px}select,input{padding:8px 10px;margin:4px 0 11px;font-size:15px}button{padding:10px;font-size:15px}\n#save{margin:12px 0 6px}#reset{font-size:13px;margin:0;padding:7px}\n#upload{border:1px dashed #78c5b4;color:#cafbea;background:#0d3037;border-radius:7px;padding:10px;margin-bottom:10px;text-align:center}\n#upload button{padding:0;background:none;color:inherit}#upload small{display:block;font-size:12px;color:#86bdb6;overflow-wrap:anywhere;margin-top:3px}\n#remove{font-size:12px;margin-top:4px;color:#ffda94!important}\n#preview{position:relative;display:flex;align-items:center;justify-content:center;min-height:335px;overflow:hidden}\n#preview canvas{max-width:100%;max-height:73vh;object-fit:contain}\n#preview.empty canvas{background:repeating-conic-gradient(#23464c 0 25%,#1a3d43 25% 50%) 0 0/44px 44px}\n#preview.dragover,#upload.dragover{outline:3px dashed #ffca62}\n#empty{position:absolute;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:89%;top:44%;padding:14px;border:0;color:#fff9e6;background:none;font-size:clamp(18px,2.1vw,29px)}\n#empty span{display:block;color:#a6e5d7;letter-spacing:1px;font-size:14px;font-weight:400}\n#layer{font-size:14px;color:#bde7db;background:#214c50}\n#size{letter-spacing:.5px;margin:7px 0 0}\n#info{color:#b1d6cd;margin:6px 0;font-size:14px}\n#notice{color:#ffcd84;min-height:1.4em;font-size:14px;margin:3px 0}\narticle{position:sticky;top:0}#smallRow{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:15px}input[type=range]{accent-color:#ffcd74;padding:0;height:34px}\n#mode{margin-bottom:0}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fb845c}\n@media(max-width:780px){section{grid-template-columns:minmax(0,1fr);gap:12px}article{position:static}#preview{min-height:0;padding:6px 0}#preview canvas{max-height:44vh}#info{font-size:12px}main{padding:14px}#empty span{font-size:12px}}\n#preview.master #empty{left:65.4%;top:49.4%;font-size:clamp(15px,2vw,28px);max-width:60%}\n#preview.master{min-height:0}\n#preview.master canvas{width:100%;max-height:none}\n#titleFields input::placeholder{color:#667c7b}#titleFields label,#one{min-width:0}\n#adjust{display:flex;align-items:center;gap:10px;font-size:13px;color:#b5e7dc}#adjust input{margin:5px 0}\n@media(max-width:780px){#preview.master #empty span{display:none}#preview.master #empty{padding:0}}\n\u003c/style>\n\u003csection>\u003caside>\u003clabel>选择版面\u003cselect id=\"pick\">\u003c/select>\u003c/label>\n\u003cdiv id=\"coverBox\">\n\u003cdiv id=\"upload\">\u003cinput id=\"file\" type=\"file\" accept=\"image/png,image/jpeg,image/webp,image/avif,image/bmp\" hidden>\n\u003cbutton id=\"open\">＋　选择原 MOD 封面\u003c/button>\u003csmall id=\"filename\">拖入文件或按 Ctrl + V 粘贴图片\u003c/small>\u003cbutton id=\"remove\" hidden>移除原图\u003c/button>\u003c/div>\n\u003clabel>封面布局\u003cselect id=\"style\">\u003coption value=\"master\">横版母版 · 左文右图\u003c/option>\u003coption value=\"square\">方形封面 · 完整显示原图\u003c/option>\u003coption value=\"band\">横条外接 · 保持原图全宽\u003c/option>\u003coption value=\"badge\">透明角标 · 保持原图比例\u003c/option>\u003c/select>\u003c/label>\n\u003cdiv id=\"titleFields\">\n\u003clabel>中文名（可用 | 指定换行）\u003cinput id=\"zh\" placeholder=\"留空显示「汉化补丁」\" maxlength=\"30\">\u003c/label>\n\u003clabel>原 MOD 名称\u003cinput id=\"en\" placeholder=\"RIMWORLD WORKSHOP\" maxlength=\"100\">\u003c/label>\n\u003clabel>游戏版本\u003cinput id=\"version\" value=\"1.7\" placeholder=\"留空隐藏\" maxlength=\"15\">\u003c/label>\n\u003cdiv id=\"adjust\" hidden>\u003clabel for=\"align\" style=\"white-space:nowrap\">图像位置\u003c/label>\u003cinput id=\"align\" type=\"range\" min=\"0\" max=\"100\" value=\"50\">\u003c/div>\n\u003c/div>\n\u003cdiv id=\"smallRow\" hidden>\u003clabel>角标位置\u003cselect id=\"corner\">\u003coption value=\"tr\">右上角\u003c/option>\u003coption value=\"tl\">左上角\u003c/option>\u003coption value=\"br\">右下角\u003c/option>\u003coption value=\"bl\">左下角\u003c/option>\u003c/select>\u003c/label>\u003clabel>角标大小 \u003cspan id=\"percent\">34%\u003c/span>\u003cinput type=\"range\" id=\"scale\" min=\"20\" max=\"55\" value=\"34\">\u003c/label>\u003c/div>\n\u003c/div>\n\u003clabel id=\"one\">\u003cspan id=\"mainLabel\">主标题\u003c/span>\u003cinput id=\"main\" maxlength=\"60\">\u003c/label>\u003clabel id=\"two\">副标题\u003cinput id=\"sub\" maxlength=\"90\">\u003c/label>\u003clabel>导出规格\u003cselect id=\"mode\">\u003coption>原尺寸 PNG\u003c/option>\u003coption>轻量 PNG\u003c/option>\u003c/select>\u003c/label>\n\u003cbutton id=\"save\">导出 PNG\u003c/button>\u003cbutton id=\"layer\">单独导出透明模板\u003c/button>\u003cbutton id=\"reset\">恢复当前版面默认设置\u003c/button>\n\u003cp>图片仅在本机处理。切换版面会保留修改，关闭页面前请导出。\u003c/p>\u003c/aside>\n\u003carticle>\u003cdiv id=\"preview\">\u003cbutton id=\"empty\">＋　放入原 MOD 封面\u003cspan>点击选图、拖入文件或直接粘贴\u003c/span>\u003c/button>\u003c/div>\n\u003cdiv id=\"size\">\u003c/div>\u003cp id=\"info\">\u003c/p>\u003cp id=\"notice\" role=\"status\">\u003c/p>\u003c/article>\u003c/section>\u003c/main>\n\n\u003cscript>\nconst files="</script><script id="after" type="application/json">",art={},credit='风与黄昏 × ChatGPT'\nconst items=[\n['00_封面','汉化补丁','CHINESE LOCALIZATION','hero'],\n['01_题图','汉化补丁','CHINESE LOCALIZATION','c2'],\n['02_模组介绍','模组介绍','MOD OVERVIEW','a0'],\n['03_补丁信息','补丁信息','PATCH DETAILS','a1'],\n['04_汉化范围','汉化范围','TRANSLATION SCOPE','a2'],\n['05_加载顺序','加载顺序','LOAD ORDER','a3'],\n['06_兼容性说明','兼容性说明','COMPATIBILITY','b0'],\n['07_AI辅助翻译','AI 辅助翻译','AI-ASSISTED TRANSLATION','b1'],\n['08_问题反馈','问题反馈','FEEDBACK','b2'],\n['09_原作者及版权声明','原作者及版权声明','CREDITS & COPYRIGHT','b3'],\n['10_更新日志','更新日志','CHANGELOG','c0'],\n['11_文本校对','文本校对','PROOFREADING','c1'],\n['12_安装说明','安装说明','INSTALLATION','c3'],\n['13_署名页',credit,'感谢你的订阅与支持','sign']]\nconst paper='#fff5db',ink='#103b40',red='#cc4231',teal='#19746f',gold='#ecaa43',mint='#99e4ca',sans='\"Noto Sans SC\",\"Microsoft YaHei\",sans-serif',serif='\"Source Han Serif SC Heavy\",\"Noto Serif SC Black\",\"Noto Serif SC\",\"Microsoft YaHei\",serif',din='\"DIN Next LT Pro\",Arial,'+sans\nlet g,seed\nfunction rnd(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}\nfunction ctx(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;g=c.getContext('2d');g.imageSmoothingQuality='high';g.lineJoin='round';g.lineCap='round';return c}\nfunction group(f){g.save();f();g.restore()}\nfunction rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}\nfunction grad(x,y,X,Y,...colors){let a=g.createLinearGradient(x,y,X,Y);colors.forEach((c,i)=>a.addColorStop(i/(colors.length-1),c));return a}\nfunction p(d,c,stroke,l=2){let a=typeof d=='string'?new Path2D(d):d;if(c){g.fillStyle=c;g.fill(a)}if(stroke){g.strokeStyle=stroke;g.lineWidth=l;g.stroke(a)}}\nfunction circle(x,y,r,c,s,w){let a=new Path2D();a.arc(x,y,r,0,Math.PI*2);p(a,c,s,w)}\nfunction line(x,y,X,Y,c,w=2){p('M'+x+' '+y+'L'+X+' '+Y,null,c,w)}\nfunction star(x,y,r,c=gold){group(()=>{g.translate(x,y);g.scale(r,r);p('M0 -1 Q.12 -.13 .8 0 Q.12 .13 0 1 Q-.12 .13 -.8 0 Q-.12 -.13 0 -1',c)})}\nfunction txt(t,x,y,size,col,max=2000,font=sans,space=0,weight=800,depth=false){\nif(!t)return 0;g.font=weight+' '+size+'px '+font;g.letterSpacing=space+'px';g.textAlign='center';g.textBaseline='alphabetic'\nlet m=g.measureText(t),k=Math.min(1,max/(m.width+1)),b=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2\ngroup(()=>{g.translate(x+space*k/2,y);g.scale(k,k);if(depth){g.fillStyle='#dbac65';g.fillText(t,2,b+size*.041);g.fillStyle='#fff4cf';g.fillText(t,1,b+size*.024)}\ng.fillStyle=col;g.fillText(t,0,b)})\nreturn m.width*k}\nfunction sticker(tag,x,y,w,h){\nlet z=art[tag]||art[tag[0]],sw=z.width,sh=z.height,X=0,Y=0\nif(!art[tag]){let n=+tag[1],mx=tag=='b1'?608:tag=='b0'?606:627,my=tag[0]=='c'?615:627\nX=n%2?mx:0;Y=n>1?my:0;sw=X?sw-X:mx;sh=Y?sh-Y:my}\nlet k=Math.min(w/sw,h/sh)\ngroup(()=>{g.shadowColor='#072f3945';g.shadowOffsetY=7;g.shadowBlur=9;g.drawImage(z,X,Y,sw,sh,x+(w-sw*k)/2,y+(h-sh*k)/2,sw*k,sh*k)})}\nfunction planesym(x,y,r,c){group(()=>{g.translate(x,y);g.scale(r/50,r/50);p('M-50 -10L51 -36L6 39L-9 14L28 -19L-17 7Z M-15 14L-5 27L-18 36Z',c)})}\nfunction stamp(x,y,r,color){\ngroup(()=>{g.translate(x,y);g.rotate(-.24);g.scale(r/80,r/80)\nfor(let i=-1;i\u003c=1;i++)p('M-192 '+(i*14)+'q28 -16 59 0t62 0',null,color,4)\ncircle(0,0,78,null,color,4);circle(0,0,70,null,color,1.7);planesym(0,-1,44,color)\nstar(36,17,10,color);star(-31,-31,8,color);star(-12,47,6,color);line(-42,33,-24,33,color,3);line(-52,23,-30,23,color,3)})}\nfunction logo(x,y,k,c){\ngroup(()=>{g.translate(x,y);g.scale(k,k)\np('M-26 -16H26V16H-26Z M-26 -16L0 4L26 -16 M-37 -7H-63 M-37 4H-52',null,c,4)\nstar(0,5,12,c);txt('星邮译局',115,0,33,c,154,sans,5,850)})}\nfunction sky(w,h,night=false){\ngroup(()=>{g.beginPath();g.rect(0,0,w,h);g.clip()\nrect(0,0,w,h,grad(0,0,w*.23,h,'#06293a','#105060','#1c8583',night?'#e3ae72':'#b5ebce'))\nfor(let i=0;i\u003cw*.135;i++){let x=rnd()*w,y=rnd()*h*.8;circle(x,y,rnd()*2.5+.4,'#fff8d495');if(i%11==0)star(x,y,6+10*rnd(),i%2?paper:'#ffc55c')}\ngroup(()=>{g.translate(w*.46,h*.43);g.rotate(-.24);for(let i=0;i\u003c3;i++){g.beginPath();g.ellipse(0,0,w*(.48+i*.033),h*(.24+i*.045),0,0,Math.PI*2);g.strokeStyle=i==1?'#fdd7949c':'#b0f3db60';g.lineWidth=i==1?2.7:1.5;g.setLineDash(i==1?[8,10]:[]);g.stroke()}})\ncircle(w*.46,h*.52,h*.391,'#ffe19b29','#fffaca80',2)\ncircle(w*.46,h*.52,h*.366,grad(0,h*.14,0,h*.92,'#ffe5a5','#f4a465','#ef6555'))\nfor(let i=0;i\u003c6;i++)rect(w*.46-h*.365,h*(.51+i*.038),h*.73,2+i*1.4,'#ffecd468')\nfor(let i=0;i\u003c12;i++){\nlet x=rnd()*w,y=h*(.49+rnd()*.37);let sc=h*(.02+.044*rnd())\ngroup(()=>{g.translate(x,y);g.scale(sc,sc);p('M-5 0 Q-4.6 -.25 -3 -.28 Q-2.65 -1.3 -1.57 -.8 C-1 -2.75 1.2 -2.4 1.6 -1 Q2.7 -1.1 3 -.4 Q4.7 -.33 5.5 0Z',i%2?'#ffedbc9a':'#9ee1cbab')})}\nfor(let n=0;n\u003c3;n++){\nlet a=new Path2D();a.moveTo(0,h);for(let i=0;i\u003c=35;i++){let x=i/35;a.lineTo(x*w,h*(.68+.092*n+Math.sin(x*12+n*2)*.06+rnd()*.089))}a.lineTo(w,h);p(a,['#3c8c88','#236569','#103e49'][n])}\nfor(let i=0;i\u003cw*.11;i++){let x=rnd()*w,y=h*(.89+rnd()*.13);pine(x,y,h*(.03+rnd()*.17),'#0a3542')}\n})}\nfunction pine(x,y,h,c){group(()=>{g.translate(x,y);g.scale(h,h);p('M0 -1L.14 -.59L.065 -.63L.2 -.32L.107 -.36L.26 -.07L.028 -.1L.03 .1H-.03L-.03 -.1L-.26 -.07L-.11 -.36L-.2 -.32L-.065 -.63L-.14 -.59Z',c)})}\nfunction ridge(w,h,foot){\ngroup(()=>{g.translate(w,h);g.scale(foot?.87:h/460,foot?.87:h/460)\np('M-1100 0L-860 -29L-770 -26L-645 -52L-545 -42L-362 -78L-298 -60L-166 -135L-118 -106L-54 -147L0 -133V0Z','#dae5cc')\np('M-730 0L-425 -40L-356 -28L-189 -91L-118 -77L0 -107V0Z','#a6cfc0')\np('M-487 0L-300 -42L-129 -50L0 -97V0Z','#6aaca1')\nfor(let i=0;i\u003c34;i++){let x=rnd()*252;pine(-x-5,-70+x*.2,18+rnd()*48,'#6aaca1')}\nrect(-202,-91,65,42,'#427f79');p('M-215 -89L-170 -119L-125 -89Z','#427f79')\nrect(-160,-120,9,26,'#427f79');rect(-186,-83,11,12,'#ffdd90');rect(-168,-83,11,12,'#ffdd90')\np('M-155 -124C-157 -138 -127 -125 -130 -144C-133 -160 -99 -154 -91 -162Q-95 -152 -120 -148C-116 -122 -148 -136 -155 -124','#adcebb')\nfor(let i=0;i\u003c24;i++){let x=rnd()*330;pine(-x,-34+x*.11,(1-x/430)*(50+rnd()*84),'#327972')}\np('M-584 0L-235 -24L-133 -39L0 -57V0Z','#327972')})}\nfunction strip(y,w,h){\nrect(0,y,w,h,'#fff4d9');for(let i=-2;i\u003cw/54+1;i++){let x=i*54;p('M'+x+' '+y+'h31l-'+(h*.73)+' '+h+'h-31Z',i%2?'#db4c37':'#198279')}}\nfunction border(w,h,cover=false){\nfor(let y of [0,h-15])strip(y,w,15)\nif(cover)return\ngroup(()=>{g.globalCompositeOperation='destination-out'\nfor(let x of [0,w])for(let y=23;y\u003ch;y+=46)circle(x,y,10,'black')})\n}\nfunction texture(w,h){let tile=document.createElement('canvas');tile.width=tile.height=220;let z=tile.getContext('2d'),a=z.createImageData(220,220);for(let i=0;i\u003ca.data.length;i+=4){let t=rnd();a.data[i]=a.data[i+1]=a.data[i+2]=t>.5?255:0;a.data[i+3]=Math.abs(t-.5)*16}z.putImageData(a,0,0);rect(0,0,w,h,g.createPattern(tile,'repeat'))}\nfunction heading(t,s,x,y,max,size,subSize){\nlet a=txt(t,x,y,size,ink,max,serif,6,900,true)\nif(s){let b=txt(s,x,y+size*.83,subSize,teal,max-150,din,5,750)\nfor(let j of [-1,1]){let h=x+j*(b/2+35);star(h,y+size*.83,12,red);line(h+j*19,y+size*.83,h+j*68,y+size*.83,'#c18a45',2.3)}}\n}\nfunction banner([file,t,s,tag]){\nlet top=tag=='c2',end=tag=='sign',w=1656,h=top||end?598:460\nlet c=ctx(w,h);seed=tag.charCodeAt(0)*333+tag.charCodeAt(1)\nrect(0,0,w,h,grad(0,0,w*.1,h,'#f9e5bd','#fff8e2','#fff3d6'));ridge(w,h,end)\nlet edge=end?748:top?631:512\ngroup(()=>{let shape=new Path2D('M0 0H'+(edge-86)+'q165 '+h/2+' 0 '+h+'H0Z')\ng.strokeStyle=gold;g.lineWidth=25;g.stroke(shape);g.strokeStyle='#fff2c2';g.lineWidth=18;g.stroke(shape);g.clip(shape);sky(edge,h);for(let [x,y,size] of [[.115,.29,18],[.80,.19,14],[.075,.39,7],[.893,.69,13]])star(x*edge,y*h,size,'#ffdb85')})\ntexture(w,h);border(w,h) \nlet cx=end?1185:top?1080:1043\nif(end){\nstamp(1550,119,62,'#c6684566')\nlogo(cx-69,110,1,teal)\nlet a=txt(t,cx,242,83,ink,805,serif,1,900,true)\nstar(cx,321,21,red);for(let d of [-1,1]){line(cx+d*35,321,cx+d*289,321,'#bc9351',2.5);star(cx+d*300,321,8,gold)}\ntxt(s,cx,397,54,red,735,sans,6)\ntxt('愿每一份文字，都能让边缘世界更加精彩。',cx-21,477,29,ink,674,serif,2,700)\nsticker(tag,12,34,768,h-68)\n}else{\nstamp(1553,top?104:86,top?72:57,t.length>5?'#b95b3d52':'#b95b3d9c')\nif(top){logo(cx-72,115,1.18,teal);heading(t,s,cx,264,936,150,38);txt(credit,cx,488,38,ink,625,serif,1,900);sticker(tag,38,28,594,h-56)}\nelse{\nlogo(cx-58,85,.83,teal)\nheading(t,s,cx,216,956,122,34)\ntxt(credit,cx,389,28,'#4c7872',480,serif,1,750)\nsticker(tag,53,24,450,h-48)}\n}\n\nreturn c}\nconst labels={zh:'',en:'',version:'1.7'}\nfunction titleLines(t){\nif(t.includes('|')){let parts=t.split('|').map(s=>s.trim()).filter(Boolean);if(parts.length>1)return [parts[0],parts.slice(1).join('')]}\nlet arr=Array.from(t)\nif(arr.length\u003c=6&&t.length\u003c10)return [t]\nlet space=arr.findIndex((c,i)=>i>=arr.length*.35&&i\u003c=arr.length*.65&&/[ ·：:—-]/.test(c))\nlet n=space===-1?Math.ceil(arr.length/2):space+1\nif(space===-1&&typeof Intl.Segmenter==='function'){\nlet boundaries=Array.from(new Intl.Segmenter('zh',{granularity:'word'}).segment(t),s=>Array.from(t.slice(0,s.index)).length)\nlet near=boundaries.filter(i=>i>=arr.length*.34&&i\u003c=arr.length*.66).sort((a,b)=>Math.abs(a-n)-Math.abs(b-n))\nif(near.length)n=near[0]}\nreturn [arr.slice(0,n).join('').trim(),arr.slice(n).join('').trim()]}\nfunction landscape(item,img,opt,overlay=false){\nlet lang=item[1]||'汉化补丁', {zh,en,version}=opt.labels||labels\nlet w=1920,h=1080,c=ctx(w,h);seed=52867\nlet win={x:632,y:183,w:1248,h:702}\nrect(0,0,w,h,grad(0,0,160,1080,'#ffefd1','#fff8e6','#f8ebc9'))\ngroup(()=>{g.translate(0,382);sky(595,698,true);star(58,169,22,paper);star(518,119,17,gold)})\nrect(0,0,595,435,grad(0,0,0,440,'#ffedc6','#fff8df'))\nline(0,433,595,433,'#e0a34f',7)\nrect(582,0,11,1080,'#164546')\nrect(593,0,5,1080,'#e5a34b')\nrect(599,0,2,1080,'#fffbda')\ngroup(()=>{g.translate(1920,1080);g.scale(1.27,1.04);g.translate(-1920,-1080);ridge(1920,1080,true)})\ntexture(w,h)\nlogo(219,84,1.14,teal)\nfor(let d of [-1,1]){\nstar(291+d*182,84,13,red)\nline(291+d*202,84,291+d*252,84,'#c78946',3)}\nlet name=zh.trim(),lines=titleLines(name||lang)\nif(lines.length===2){txt(lines[0],291,177,83,ink,526,serif,3,900,true);txt(lines[1],291,274,83,ink,526,serif,3,900,true)}\nelse txt(lines[0],291,223,132,ink,524,serif,3,900,true)\np('M0 347H533L573 399L533 452H0Z','#803727')\np('M0 337H533L573 389L533 441H0Z',red)\np('M0 348H527L559 389L527 430H0',null,'#ffc488',2.5)\nlet bannerText=name?lang:'CHINESE LOCALIZATION'\ntxt(bannerText,275,387,name?63:42,paper,482,name?serif:din,name?3:2,900)\nsticker('hero',15,470,552,565)\nlet ename=en.trim()||'RIMWORLD  WORKSHOP'\nlet max=version.trim()?940:1190\nlet size=ename.length>34?55:71\ng.font='800 '+size+'px '+din;g.letterSpacing='1px'\nlet measure=Math.min(g.measureText(ename).width,max)\ntxt(ename,644+measure/2,97,size,ink,max,din,1,800)\nif(version.trim()){\np('M1633 49H1887V143H1633L1601 96Z',ink)\nstar(1643,96,13,'#ffc971')\ntxt(version,1766,96,57,paper,186,din,2,800)\n}\nrect(617,168,1278,732,ink)\nrect(625,176,1262,716,'#ebb756')\nrect(629,180,1254,708,'#fff8df')\ng.clearRect(win.x,win.y,win.w,win.h)\nif(img&&!overlay){\ngroup(()=>{g.beginPath();g.rect(win.x,win.y,win.w,win.h);g.clip()\nrect(win.x,win.y,win.w,win.h,'#102832')\nlet k=Math.min(win.w/img.naturalWidth,win.h/img.naturalHeight)\nlet a=img.naturalWidth*k,b=img.naturalHeight*k\nlet offset=(opt.align??50)/100\nlet buf=document.createElement('canvas')\nbuf.width=win.w;buf.height=win.h\nlet bc=buf.getContext('2d')\nbc.imageSmoothingQuality='high'\nbc.drawImage(img,(win.w-a)*offset,(win.h-b)*offset,a,b)\ng.drawImage(buf,win.x,win.y)})}\nplanesym(689,979,48,red)\nline(752,947,752,1012,'#b89462',3)\ntxt(credit,1044,978,48,ink,519,serif,1,900)\nstamp(1510,973,63,'#c35a4299')\nborder(w,h,true)\nreturn c}\nfunction overviewMaster(i){\nlet c=landscape(i,null,{labels:{zh:'模组中文名',en:'MOD NAME',version:'1.7'}})\nrect(632,183,1248,702,'#10323c')\nfor(let a=0;a\u003c32;a++)for(let b=0;b\u003c18;b++)if((a+b)%2===1)rect(632+a*39,183+b*39,39,39,'#153b45')\nfor(let d of [-1,1])for(let j of [-1,1]){\nlet x=1256+d*451,y=534+j*201\nline(x,y,x-56*d,y,mint,7);line(x,y,x,y-56*j,mint,7)}\ntxt('原 MOD 封面',1256,490,99,paper,960,serif,5)\ntxt('等比嵌入  /  透明窗口',1256,630,39,mint,880,sans,5,500)\nreturn c}\n\nlet source=null,basename='',serial=0\nconst coverSettings={type:'master',corner:'tr',scale:34,align:50}\nfunction getFrame(r,type){\nconst w=1200,hh=Math.round(w/r)\nif(type==='badge')return {w,h:hh,x:0,y:0,iw:w,ih:hh,foot:0,head:0}\nif(type==='band')return {w,h:hh+212,x:0,y:0,iw:w,ih:hh,foot:212,head:0}\nlet h=1200,ih=Math.min(1000,hh),iw=Math.min(w,Math.round(ih*r)),spare=h-ih\nlet head=spare>=375?Math.min(148,Math.round(spare*.29)):0\nlet foot=Math.min(head?386:374,spare-head)\nlet x=Math.round((w-iw)/2),y=head+Math.floor((spare-head-foot)/2)\nreturn {w,h,x,y,iw,ih,foot,head}}\nfunction coverBand(y,h,t,s,hasHeader){\ngroup(()=>{\ng.translate(0,y)\ng.beginPath();g.rect(0,0,1200,h);g.clip()\nlet big=h>=266,cut=big?h*1.13:258\nrect(0,0,1200,h,grad(0,0,0,h,'#fff9e8','#ffeabf'))\nlet frame=new Path2D('M-14 -10H'+(cut-36)+'l70 0 q75 '+(h*.42)+' -16 '+(h+26)+'H-14Z')\ng.strokeStyle='#d0994c';g.lineWidth=15;g.stroke(frame);g.strokeStyle=paper;g.lineWidth=9;g.stroke(frame)\ngroup(()=>{g.clip(frame);sky(cut+100,h);star(47,h*.22,15,paper);star(cut+12,h*.52,12,gold)})\ntexture(1200,h)\nlet mx=(cut+1200+43)/2,mw=1200-cut-112\nif(big){\ngroup(()=>{g.translate(1200,h);g.scale(.45,.4);g.translate(-1200,-460);ridge(1200,460,false)})\nstamp(1123,58,42,'#c568435a')\nlet k=h/370\nif(!hasHeader){logo(mx-53,46*k,.75,teal)}\nlet ty=hasHeader?.39:.427\ntxt(t,mx,h*ty,140*k,ink,mw-27,serif,6,900,true)\nlet tw=txt(s,mx,h*(hasHeader?.716:.727),38*k,teal,mw-170,din,4,800)\nfor(let d of [-1,1]){let xx=mx+d*(tw/2+27);star(xx,h*(hasHeader?.716:.727),12,red);line(xx+d*16,h*(hasHeader?.716:.727),xx+d*57,h*(hasHeader?.716:.727),'#c68444',2)}\nif(!hasHeader)txt(credit,mx,h*.865,26,ink,mw-160,serif,1,900)\n}else{\nlet cx=589\ntxt(t,cx,h*.355,99,ink,494,serif,5,900,true)\ntxt(s,cx,h*.747,26,teal,470,din,3,750)\nline(866,h*.19,866,h*.77,'#c79b59',2)\nstar(866,h*.48,12,red)\nlogo(979,h*.31,.83,teal)\ntxt(credit,1030,h*.657,27,ink,295,serif,.5,850)\n}\nrect(0,0,1200,5,'#e4ad56')\nstrip(h-14,1200,14)\nlet d=h-24\nsticker('hero',(cut+42-d)/2,6,d,d)\n})}\nfunction badge(t){\ngroup(()=>{\nlet shape='M149 54 H685 L724 92 V251 L688 285 H150 Z'\ng.shadowColor='#0007';g.shadowBlur=11;g.shadowOffsetY=6\np(shape,ink,paper,10)\ng.shadowColor='transparent'\np('M258 69H679L708 98V244L681 270H235',null,'#e2b061',3)\nstar(665,131,20,'#ffcf77');star(644,102,8,paper)\ntxt(t,466,144,87,paper,340,serif,4,900)\nline(304,204,646,204,'#75b3a4',2)\ntxt(credit,472,238,29,'#f7da95',351,serif,1,900)\nsticker('hero',9,7,305,305)\n})}\nfunction makeCover(item,img,options,overlay=false){\nif(options.type==='master')return landscape(item,img,options,overlay)\nlet {type,corner,scale}=options\nlet r=img?img.naturalWidth/img.naturalHeight:options.ratio||16/9\nlet {w,h,x,y,iw,ih,foot,head}=getFrame(r,type)\nlet c=ctx(w,h);seed=921\nif(type!=='badge'){\nif(x||y>head){sky(w,h-foot,true)}\nif(head){\nrect(0,0,w,head,grad(0,0,1200,head,'#0d3641','#145958','#0d3641'))\nstrip(0,w,15)\nlet mid=(head+15)/2,k=Math.min(1,head/134)\nlogo(120,mid,1.35*k,paper)\ntxt(credit,932,mid,40*k,paper,452,serif,1,900)\nfor(let side of [-1,1]){\nline(560+side*25,mid,560+side*106,mid,'#f7ca77',2)\nstar(560+side*118,mid,6,gold)}\nstar(560,mid,18,'#ffda87')\nrect(0,head-5,w,5,'#f0bd70')\n}\ncoverBand(h-foot,foot,item[1],item[2],head>0)\n}\ng.clearRect(x,y,iw,ih)\nif(!overlay&&img){\nrect(x,y,iw,ih,'#142731')\ng.drawImage(img,x,y,iw,ih)}\nif(type==='badge'){\nlet k=Math.min(w*scale/100/742,h*.44/320),pad=Math.min(18,h*.03)\ngroup(()=>{g.translate(corner.includes('r')?w-742*k-pad:pad,corner.includes('b')?h-320*k-pad:pad);g.scale(k,k);badge(item[1])})}\nreturn c}\nfunction cover(i){return makeCover(i,source,coverSettings)}\nfunction layerPNG(){return makeCover(edits[0],source,coverSettings,true)}\nfunction cutout(t){let c=ctx(742,324);badge(t);return c}\nfunction mockup(i){\nlet c=makeCover(i,null,{type:'square'}),{x,y,iw,ih}=getFrame(16/9,'square')\nrect(x,y,iw,ih,'#173941')\nfor(let a=0;a\u003c16;a++)for(let b=0;b\u003c9;b++)if((a+b)%2===1)rect(a*75,y+b*75,75,75,'#1c4249')\nlet m=y+ih/2\np('M540 '+(m-90)+'h120v85h-120Z m3 80l34 -36 21 20 27 -32 32 38',null,mint,6)\ncircle(573,m-66,9,mint)\ntxt('原 MOD 封面',600,m+73,65,paper,960,sans,4)\ntxt('导入原图后自动适配',600,m+160,38,mint,920,sans,5,500)\nreturn c}\nfunction render(i){return i[3]=='hero'?cover(i):banner(i)}\nfunction lite(c){let w=c.width===1920?960:c.width===1200?640:828,h=Math.round(c.height*w/c.width),z=ctx(w,h);g.drawImage(c,0,0,w,h);return z}\n\n\nfunction sheet(){\nconst all=items.map((it,i)=>i?render(it):overviewMaster(it)),w=2160,h=3060,c=ctx(w,h);seed=14\nrect(0,0,w,h,grad(0,0,w*.39,h,'#07323b','#0b222e','#0c3b41'))\nfor(let i=0;i\u003c260;i++)circle(rnd()*w,rnd()*h,rnd()*2.2,'#b8eee049')\nplanesym(116,108,52,'#ffc968');txt('星邮译局',385,102,86,paper,418,serif,9)\ntxt('汉化 MOD 视觉套件',868,112,41,mint,513,sans,4)\ntxt(credit,1775,110,51,paper,625,serif,1)\nline(70,197,2090,197,'#53998c',2)\nfunction place(i,x,y,k){g.drawImage(all[i],x,y,k,all[i].height*k/all[i].width)}\nplace(0,70,249,1148);place(1,1260,249,830);place(13,1260,595,830)\nfor(let i=0;i\u003c10;i++)place(i+2,70+i%2*1028,947+Math.floor(i/2)*325,992)\nplace(12,70,2572,992)\nstamp(1942,2696,88,'#74d5b8')\ntxt('工坊详情页',1287,2670,54,paper,545,serif,8)\ntxt('1 张封面  /  1 张题图  /  11 张分区横幅  /  1 张署名页',1418,2770,29,mint,620,sans,1)\nline(70,2910,2090,2910,'#53998c',2);txt('STEAM WORKSHOP     /     CHINESE LOCALIZATION',623,2984,34,paper,1105,din,6);logo(1918,2980,.88,mint)\nreturn c}\nconst el=id=>document.getElementById(id),pick=el('pick'),main=el('main'),sub=el('sub'),edits=items.map(x=>x.slice())\nfunction draw(){\nlet isCover=pick.value==='0',a=edits[+pick.value]\na[1]=main.value;a[2]=sub.value\ncoverSettings.type=el('style').value;coverSettings.corner=el('corner').value;coverSettings.scale=+el('scale').value\nlet corner=coverSettings.type==='badge',empty=isCover&&!source\nlet master=isCover&&coverSettings.type==='master'\nel('coverBox').hidden=!isCover;el('smallRow').hidden=!corner;el('two').hidden=(corner&&isCover)||master\nel('titleFields').hidden=!master;el('preview').classList.toggle('master',master)\nel('adjust').hidden=!source||Math.abs(source.naturalWidth/source.naturalHeight-16/9)\u003c0.001\ncoverSettings.align=+el('align').value\nfor(const key of ['zh','en','version'])labels[key]=el(key).value\nel('mainLabel').textContent=isCover?'汉化标识':'主标题'\nel('percent').textContent=coverSettings.scale+'%'\nel('empty').hidden=!empty;el('remove').hidden=!source\nel('preview').classList.toggle('empty',empty)\nel('layer').hidden=!isCover||empty\nel('save').textContent=empty?'导出透明模板 PNG':isCover?'导出合成封面 PNG':'导出 PNG'\nlet c=render(a);el('preview').querySelector('canvas')?.remove();el('preview').prepend(c)\nlet w=el('mode').selectedIndex?(master?960:isCover?640:828):c.width\nel('size').textContent=(empty?'透明模板　':'')+w+' × '+Math.round(c.height*w/c.width)+' px　/　PNG'\nel('info').textContent=!isCover?'在左侧修改文字，导出当前版面。':empty?'棋盘格为透明区，提示文字不会导出。默认以 16∶9 原图预览。':corner?'角标叠在原图上。可调整位置和大小，避开标题与版本号。':'原图完整显示，汉化标识位于图外。'\nel('notice').textContent=''\n}\nfunction loadItem(){\nlet a=edits[+pick.value];main.value=a[1];sub.value=a[2];main.disabled=a[3]=='sign';draw()\n}\nfunction clearSource(){serial++;source=null;basename='';el('filename').textContent='拖入文件或按 Ctrl + V 粘贴图片';el('open').textContent='＋　选择原 MOD 封面';draw()}\nasync function importArt(f){\nif(!f)return\nlet ticket=++serial,url=URL.createObjectURL(f)\ntry{\nif(!/^image\\/(png|jpeg|webp|avif|bmp|gif|x-png)$/i.test(f.type))throw Error()\nlet img=new Image();img.src=url;await img.decode()\nif(ticket!==serial)return\nlet r=img.naturalWidth/img.naturalHeight\nif(r\u003c.2||r>10)throw Error()\nsource=img;el('align').value=50;basename=(f.name||'原图').replace(/\\.[^.]*$/,'').replace(/[\\\\/:*?\"\u003c>|]/g,'_').slice(0,70)\nel('filename').textContent=f.name+' · '+img.naturalWidth+' × '+img.naturalHeight\nel('open').textContent='更换原 MOD 封面'\npick.value='0';loadItem()\n}catch{if(ticket===serial)el('notice').textContent='无法读取这张图，请试试常规比例的 PNG、JPG 或 WebP 文件。'}\nfinally{URL.revokeObjectURL(url)}\n}\nfunction download(onlyLayer){\nlet isCover=pick.value==='0',only=isCover&&(onlyLayer||!source)\nlet a=document.createElement('a')\na.download=isCover?(only?'00_封面_透明模板':((coverSettings.type==='master'&&(labels.zh||labels.en))||basename)+'_'+(edits[0][1]||'汉化补丁'))+'.png':items[+pick.value][0]+'.png'\nlet c=only?layerPNG():document.querySelector('canvas')\na.href=(el('mode').selectedIndex?lite(c):c).toDataURL('image/png');a.click()\n}\nconst ready=Promise.all(Object.entries(files).map(async ([k,v])=>{art[k]=new Image();art[k].src=v;await art[k].decode()})).then(async()=>{\nawait document.fonts.ready;items.forEach(([n],i)=>pick.add(new Option(n.replace('_','　'),i)))\npick.onchange=loadItem;main.oninput=sub.oninput=draw\nfor(let id of ['style','corner','mode','scale','zh','en','version','align'])el(id).oninput=draw\nel('reset').onclick=()=>{\nedits[+pick.value]=items[+pick.value].slice()\nif(pick.value==='0'){el('style').value='master';el('corner').value='tr';el('scale').value=34;el('align').value=50;el('zh').value=el('en').value='';el('version').value='1.7'}\nloadItem()}\nel('save').onclick=()=>download(false)\nel('layer').onclick=()=>download(true)\nel('empty').onclick=el('open').onclick=()=>el('file').click()\nel('file').onchange=e=>{importArt(e.target.files[0]);e.target.value=''}\nel('remove').onclick=clearSource\ndocument.addEventListener('paste',e=>{let file=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(file){e.preventDefault();importArt(file)}})\ndocument.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();el('preview').classList.add('dragover')}})\ndocument.addEventListener('dragleave',e=>{if(!e.relatedTarget)el('preview').classList.remove('dragover')})\ndocument.addEventListener('drop',e=>{e.preventDefault();el('preview').classList.remove('dragover');importArt(e.dataTransfer.files[0])})\nloadItem()})\n\u003c/script>\u003c/html>\n"</script><script>
+const offlineButton=document.getElementById('standalone')
+if(Object.keys(originalArt).length!==5){
+ document.getElementById('notice').textContent='缺少插画文件。请解压整个 Studio 文件夹，并将 data 目录放在 Starpost.html 旁边。'
+ offlineButton.disabled=true
+ document.getElementById('save').disabled=true
+}else{
+ offlineButton.onclick=()=>{
+ const data=new Blob([JSON.parse(document.getElementById('before').textContent),JSON.stringify(originalArt),JSON.parse(document.getElementById('after').textContent)],{type:'text/html;charset=utf-8'})
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(data);link.download='星邮译局 · 离线排版.html';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),15000)
+ }
+}
+</script></html>
